@@ -1,0 +1,74 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  background: linear-gradient(180deg, #f8fafc 0%, #eff3f8 100%);
+  color: #0f172a;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #10b981; }
+
+.soft-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+}
+
+.soft-card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.soft-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.14);
+}
+
+.emerald-grad {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 10px 22px -6px rgba(16, 185, 129, 0.45);
+}
+
+.emerald-grad:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+/* Authentic Light GitHub Heatmap Colors */
+.gh-cell {
+  width: 13px;
+  height: 13px;
+  border-radius: 3.5px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  cursor: pointer;
+}
+
+.gh-cell:hover {
+  transform: scale(1.28);
+  box-shadow: 0 0 0 2px #0f172a;
+  z-index: 10;
+}
+
+.gh-lvl-0 { background-color: #ebedf0; }
+.gh-lvl-1 { background-color: #9be9a8; }
+.gh-lvl-2 { background-color: #40c463; }
+.gh-lvl-3 { background-color: #30a14e; }
+.gh-lvl-4 { background-color: #216e39; }
+
+.bottom-nav-item.active {
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.35);
+}
+
+/* Realistic Nano Banana GIF Crossfade Stage */
+.gif-frame {
+  transition: opacity 0.45s ease-in-out, transform 0.45s ease-in-out;
+}
+.gif-frame-hidden { opacity: 0; transform: scale(0.99); }
+.gif-frame-visible { opacity: 1; transform: scale(1); }
+
+#toast-box { transition: transform 0.25s ease, opacity 0.25s ease; }

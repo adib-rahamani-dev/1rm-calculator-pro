@@ -1,25 +1,14 @@
-# ماشین‌حساب حرفه‌ای 1RM (آماده دیپلوی روی گوگل کلاد)
+# فیت‌گیت پرو (FitGit Pro) + ماشین‌حساب حرفه‌ای 1RM
 
-## امکانات
-- محاسبه خودکار 1RM با ۵ فرمول علمی + میانگین + تنظیم RPE
-- نمایش **گزارش جلسات تمرینی (`logs`)** و **رکوردهای شخصی (`prs`)** از فایل `public/workout-data.json`
-- بروزرسانی خودکار PR هنگام ثبت رکورد جدید + قابلیت **ورود و خروجی JSON**
-- جدول درصدهای تمرینی، چیدمان گرافیکی صفحات هالتر و نمودار پیشرفت
+اپلیکیشن اصلی مدیریت برنامه بدنسازی اختصاصی ادیب (`FitGit Pro`) همراه با ابزار کامل **ماشین‌حساب 1RM حرفه‌ای** به‌عنوان یک بخش اختصاصی در مسیر `/1rm/`.
 
-## اجرای سریع روی سیستم خودتان
-فایل `public/index.html` را مستقیم در مرورگر باز کنید.
+## بخش‌های پروژه
+- `/` — اپلیکیشن اصلی **فیت‌گیت پرو (FitGit Pro)** شامل برنامه ۴ روزه و ۳ روزه، گیف‌های واقعی دوفاز، تایمر جلسه و استراحت، تقویم حضور سبک GitHub، پیشنهاد اضافه بار هوشمند، گزارش‌ها و مودال سریع `1RM و هالتر`
+- `/1rm/` — **ماشین‌حساب کامل 1RM** با ۵ فرمول علمی، تنظیم `RPE`، جدول درصدهای تمرینی، چیدمان گرافیکی صفحات هالتر، ثبت رکوردهای شخصی (`PR`) و ورود/خروج `JSON`
 
-## دیپلوی روی Firebase Hosting
-```bash
-npm install -g firebase-tools
-firebase login
-firebase deploy --only hosting
-```
-*(ابتدا در `.firebaserc` شناسه پروژه خود را جایگزین `YOUR_FIREBASE_PROJECT_ID` کنید.)*
-
-## دیپلوی روی Google Cloud Run
-```bash
-gcloud auth login
-gcloud config set project YOUR_GCP_PROJECT_ID
-gcloud run deploy calc-1rm --source . --region us-central1 --allow-unauthenticated
-```
+## ساختار فایل‌ها
+- `index.html`, `css/`, `js/`, `assets/` — اپلیکیشن اصلی `FitGit Pro`
+- `1rm/` — ماشین‌حساب کامل `1RM Calculator Pro`
+- `backup-2026-12-28.json` — بکاپ تمرینات
+- `manifest.json`, `sw.js` — پشتیبانی از نصب روی گوشی (`PWA`)
+- `vercel.json`, `firebase.json`, `Dockerfile`, `nginx.conf` — تنظیمات دیپلوی ابری

@@ -1,0 +1,11 @@
+{
+  "name": "فیت‌گیت پرو | برنامه بدنسازی ادیب",
+  "short_name": "فیت‌گیت",
+  "description": "برنامه بدنسازی ۳-۴ روزه پیشرفته با تقویم گیت‌هابی، گیف واقعی حرکات و گزارش کامل",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#10b981",
+  "dir": "rtl",
+  "lang": "fa"
+}
