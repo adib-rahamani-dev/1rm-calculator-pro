@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ماشین‌حساب حرفه‌ای 1RM | محاسبه خودکار یک تکرار بیشینه و ثبت رکورد</title>
+  <meta name="description" content="محاسبه دقیق 1RM با ۵ فرمول علمی، تنظیم RPE، جدول درصدهای تمرینی، چیدمان صفحات هالتر، ثبت رکوردهای شخصی (PR) و گزارش جلسات تمرینی." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-badge">1RM</div>
+        <div>
+          <h1>ماشین‌حساب حرفه‌ای 1RM</h1>
+          <p class="subtitle">تخمین علمی یک تکرار بیشینه، رکوردهای شخصی (PR) و گزارش تمرین</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="unitToggle" class="btn-chip" title="تغییر واحد وزن">واحد: <strong>kg</strong></button>
+        <button id="themeToggle" class="btn-icon" title="تغییر تم روشن/تاریک" aria-label="تغییر تم">☀️</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="card input-card">
+        <div class="card-header">
+          <h2>اطلاعات ست تمرینی</h2>
+          <span class="badge">محاسبه خودکار</span>
+        </div>
+
+        <div class="form-group">
+          <label for="exerciseSelect">نام حرکت</label>
+          <div class="exercise-row">
+            <select id="exerciseSelect">
+              <option value="پرس سینه هالتر تخت">پرس سینه هالتر تخت</option>
+              <option value="پرس بالاسینه دمبل">پرس بالاسینه دمبل</option>
+              <option value="زیربغل تی-بار دستگاه (سینه تکیه‌داده)">زیربغل تی-بار دستگاه (سینه تکیه‌داده)</option>
+              <option value="لت سیم‌کش دست باز از جلو">لت سیم‌کش دست باز از جلو</option>
+              <option value="نشر جانب سیم‌کش تک‌دست">نشر جانب سیم‌کش تک‌دست</option>
+              <option value="جلوبازو دمبل روی میز شیبدار ۴۵ درجه">جلوبازو دمبل روی میز شیبدار ۴۵ درجه</option>
+              <option value="پشت بازو سیم‌کش طناب از بالای سر">پشت بازو سیم‌کش طناب از بالای سر</option>
+              <option value="اسکوات">اسکوات (Squat)</option>
+              <option value="ددلیفت">ددلیفت (Deadlift)</option>
+              <option value="پرس سرشانه">پرس سرشانه (Overhead Press)</option>
+              <option value="custom">حرکت دلخواه...</option>
+            </select>
+            <input type="text" id="customExercise" class="hidden" placeholder="نام حرکت را بنویسید..." />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="weightInput">وزنه (<span class="unit-label">kg</span>)</label>
+            <input type="number" id="weightInput" value="55" min="1" max="1000" step="0.5" inputmode="decimal" />
+          </div>
+
+          <div class="form-group">
+            <label for="repsInput">تعداد تکرار</label>
+            <input type="number" id="repsInput" value="8" min="1" max="30" step="1" inputmode="numeric" />
+          </div>
+        </div>
+
+        <div class="form-group rpe-box">
+          <div class="rpe-header">
+            <label for="rpeSelect">شدت درک‌شده (RPE) <span class="muted">(اختیاری)</span></label>
+            <span id="rpeHint" class="rpe-hint">تکرار ذخیره: ۰</span>
+          </div>
+          <select id="rpeSelect">
+            <option value="10" selected>RPE 10 — حداکثر توان (۰ تکرار ذخیره)</option>
+            <option value="9.5">RPE 9.5 — شاید ۱ تکرار دیگر (۰.۵ ذخیره)</option>
+            <option value="9">RPE 9 — ۱ تکرار دیگر می‌شد زد</option>
+            <option value="8.5">RPE 8.5 — ۱ تا ۲ تکرار ذخیره</option>
+            <option value="8">RPE 8 — ۲ تکرار دیگر می‌شد زد</option>
+            <option value="7.5">RPE 7.5 — ۲ تا ۳ تکرار ذخیره</option>
+            <option value="7">RPE 7 — ۳ تکرار ذخیره</option>
+            <option value="6">RPE 6 — ۴ تکرار ذخیره</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="formulaSelect">فرمول محاسبه اصلی</label>
+          <select id="formulaSelect">
+            <option value="average" selected>میانگین علمی (ترکیب ۵ فرمول — پیشنهادی)</option>
+            <option value="epley">فرمول اپلی (Epley)</option>
+            <option value="brzycki">فرمول برزیسکی (Brzycki)</option>
+            <option value="lombardi">فرمول لومباردی (Lombardi)</option>
+            <option value="mayhew">فرمول میهیو (Mayhew)</option>
+            <option value="oconner">فرمول اوکانر (O'Conner)</option>
+          </select>
+        </div>
+
+        <div id="repWarning" class="alert hidden">
+          ⚠️ برای تکرارهای بالای ۱۲، دقت فرمول‌های تخمین 1RM کمتر می‌شود.
+        </div>
+
+        <button id="saveRecordBtn" class="btn-primary">
+          💾 ثبت در تاریخچه و بروزرسانی PR
+        </button>
+      </section>
+
+      <section class="card result-card">
+        <div class="card-header">
+          <h2>نتیجه 1RM تخمینی شما</h2>
+          <span id="activeFormulaTag" class="badge badge-accent">میانگین علمی</span>
+        </div>
+
+        <div class="hero-result">
+          <div class="hero-number">
+            <span id="main1RM">70</span>
+            <span class="hero-unit unit-label">kg</span>
+          </div>
+          <p id="heroSummary" class="hero-summary">
+            بر اساس ۵۵ کیلوگرم × ۸ تکرار (RPE 10)
+          </p>
+        </div>
+
+        <div class="formulas-grid" id="formulasComparison"></div>
+
+        <div class="zones-row">
+          <div class="zone-pill">
+            <span class="zone-title">قدرت بیشینه (۹۰٪)</span>
+            <strong id="zoneStrength">63 kg</strong>
+          </div>
+          <div class="zone-pill">
+            <span class="zone-title">عضله‌سازی (۷۵٪)</span>
+            <strong id="zoneHypertrophy">52.5 kg</strong>
+          </div>
+          <div class="zone-pill">
+            <span class="zone-title">استقامت (۶۰٪)</span>
+            <strong id="zoneEndurance">42 kg</strong>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="card tabs-card">
+      <div class="tabs-nav" role="tablist">
+        <button class="tab-btn active" data-tab="prs" role="tab">🏆 رکوردها و جلسات تمرین</button>
+        <button class="tab-btn" data-tab="percentages" role="tab">📊 جدول درصدهای تمرینی</button>
+        <button class="tab-btn" data-tab="plates" role="tab">🏋️ چیدمان صفحات هالتر</button>
+        <button class="tab-btn" data-tab="history" role="tab">📈 تاریخچه و نمودار پیشرفت</button>
+      </div>
+
+      <!-- Tab 0: PRs & Workout Logs -->
+      <div id="tab-prs" class="tab-panel active">
+        <div class="prs-toolbar">
+          <div>
+            <h3 class="section-title">جلسات تمرینی ثبت‌شده (Logs)</h3>
+            <p class="panel-desc">خلاصه حجم تمرینی، شدت و زمان جلسات شما به همراه قابلیت پشتیبان‌گیری JSON</p>
+          </div>
+          <div class="history-actions">
+            <button id="exportJsonBtn" class="btn-secondary">⬇️ خروجی JSON</button>
+            <label for="importJsonInput" class="btn-secondary file-label">⬆️ ورود JSON</label>
+            <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+          </div>
+        </div>
+
+        <div id="logsContainer" class="logs-grid"></div>
+
+        <h3 class="section-title" style="margin-top: 22px;">بهترین رکوردهای شخصی (PRs)</h3>
+        <p class="panel-desc">روی دکمه «بارگذاری» هر حرکت کلیک کنید تا اطلاعاتش مستقیم در ماشین‌حساب قرار بگیرد.</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>نام حرکت</th>
+                <th>وزنه × تکرار</th>
+                <th>e1RM ثبت‌شده</th>
+                <th>تاریخ</th>
+                <th>عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="prsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 1: Percentages -->
+      <div id="tab-percentages" class="tab-panel">
+        <p class="panel-desc">روی هر ردیف کلیک کنید تا چیدمان صفحات هالتر برای آن وزنه نمایش داده شود.</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>درصد از 1RM</th>
+                <th>وزنه پیشنهادی</th>
+                <th>تکرار تخمینی</th>
+                <th>هدف تمرینی</th>
+              </tr>
+            </thead>
+            <tbody id="percentagesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Plates -->
+      <div id="tab-plates" class="tab-panel">
+        <div class="plate-controls">
+          <div class="form-group">
+            <label for="targetPlateWeight">وزنه هدف (<span class="unit-label">kg</span>)</label>
+            <input type="number" id="targetPlateWeight" value="70" min="10" max="500" step="2.5" />
+          </div>
+          <div class="form-group">
+            <label for="barWeightSelect">وزن میله هالتر</label>
+            <select id="barWeightSelect">
+              <option value="20" selected>۲۰ کیلوگرم (استاندارد المپیک مردان)</option>
+              <option value="15">۱۵ کیلوگرم (استاندارد زنان)</option>
+              <option value="10">۱۰ کیلوگرم (میله سبک / EZ)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="barbell-visual" id="barbellVisual"></div>
+        <div class="plates-breakdown" id="platesBreakdown"></div>
+      </div>
+
+      <!-- Tab 3: History -->
+      <div id="tab-history" class="tab-panel">
+        <div class="history-toolbar">
+          <div class="form-group inline-group">
+            <label for="historyFilter">فیلتر حرکت:</label>
+            <select id="historyFilter">
+              <option value="all">همه حرکات</option>
+            </select>
+          </div>
+          <div class="history-actions">
+            <button id="exportCsvBtn" class="btn-secondary">⬇️ خروجی CSV</button>
+            <button id="clearHistoryBtn" class="btn-danger">🗑️ پاک کردن تاریخچه</button>
+          </div>
+        </div>
+
+        <div id="chartContainer" class="chart-box">
+          <canvas id="progressChart" height="220"></canvas>
+          <p id="chartEmptyMsg" class="muted center-text hidden">برای مشاهده نمودار پیشرفت، حداقل ۲ رکورد برای یک حرکت ثبت کنید.</p>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>تاریخ</th>
+                <th>حرکت</th>
+                <th>ست ثبت‌شده</th>
+                <th>1RM تخمینی</th>
+                <th>حذف</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>ساخته‌شده برای بدنسازان و ورزشکاران | محاسبه خودکار 1RM بدون ریسک آسیب‌دیدگی</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

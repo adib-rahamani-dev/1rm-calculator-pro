@@ -1,0 +1,11 @@
+{
+  "name": "ماشین‌حساب حرفه‌ای 1RM",
+  "short_name": "1RM Pro",
+  "description": "محاسبه خودکار یک تکرار بیشینه، درصدهای تمرینی، چیدمان صفحات هالتر، مدیریت PR و گزارش جلسات تمرینی",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#3b82f6",
+  "lang": "fa",
+  "dir": "rtl"
+}
