@@ -29,6 +29,269 @@ function loadState() {
       if (!Object.keys(state.prs || {}).length) state.prs = JSON.parse(JSON.stringify(DEFAULT_BACKUP.prs));
     }
   } catch (e) {}
+
+  // If opened from a portable offline HTML file, safely merge its embedded snapshot without wiping local edits
+  try {
+    const emb = document.getElementById('fitgit-embedded-data');
+    if (emb && emb.textContent.trim()) {
+      const embeddedData = JSON.parse(emb.textContent);
+      smartMergeData(embeddedData, { silent: true });
+      saveState();
+    }
+  } catch (e) {}
+}
+
+// =========================================================================
+// OFFLINE PORTABLE HTML, SMART MERGE SYNC & PWA INSTALL
+// =========================================================================
+let deferredInstallPrompt = null;
+
+function buildBackupPayload() {
+  return {
+    app: 'fitgit-pro',
+    version: 4,
+    exportedAt: new Date().toISOString(),
+    scheduleMode: state.scheduleMode,
+    activeDayId: state.activeDayId,
+    logs: state.logs || {},
+    prs: state.prs || {},
+    swaps: state.swaps || {},
+    notes: state.notes || {},
+    todaySets: state.todaySets || {},
+    warmupDone: state.warmupDone || {}
+  };
+}
+
+function estimate1RM(weight, reps) {
+  const w = Number(weight) || 0;
+  const r = Math.max(1, Number(reps) || 1);
+  return r === 1 ? Math.round(w) : Math.round(w * (1 + r / 30));
+}
+
+function smartMergeData(incoming, opts = {}) {
+  const stats = { addedLogs: 0, updatedLogs: 0, addedPrs: 0, updatedPrs: 0, addedNotes: 0 };
+  if (!incoming || typeof incoming !== 'object') return stats;
+
+  if (!state.logs || typeof state.logs !== 'object') state.logs = {};
+  if (!state.prs || typeof state.prs !== 'object') state.prs = {};
+  if (!state.swaps || typeof state.swaps !== 'object') state.swaps = {};
+  if (!state.notes || typeof state.notes !== 'object') state.notes = {};
+  if (!state.todaySets || typeof state.todaySets !== 'object') state.todaySets = {};
+  if (!state.warmupDone || typeof state.warmupDone !== 'object') state.warmupDone = {};
+
+  // Merge workout logs non-destructively
+  if (incoming.logs && typeof incoming.logs === 'object') {
+    Object.entries(incoming.logs).forEach(([iso, entry]) => {
+      if (!entry || typeof entry !== 'object') return;
+      const cur = state.logs[iso];
+      if (!cur) {
+        state.logs[iso] = entry;
+        stats.addedLogs++;
+      } else {
+        const curVol = Number(cur.volume) || 0;
+        const incVol = Number(entry.volume) || 0;
+        const curSets = Number(cur.setsCompleted) || 0;
+        const incSets = Number(entry.setsCompleted) || 0;
+        if (incVol > curVol || (incVol === curVol && incSets > curSets)) {
+          state.logs[iso] = { ...cur, ...entry };
+          stats.updatedLogs++;
+        }
+      }
+    });
+  }
+
+  // Merge PRs: always keep the highest estimated 1RM per exercise
+  if (incoming.prs && typeof incoming.prs === 'object') {
+    Object.entries(incoming.prs).forEach(([exKey, pr]) => {
+      if (!pr || typeof pr !== 'object') return;
+      const cur = state.prs[exKey];
+      const inc1rm = Number(pr.e1rm) || estimate1RM(pr.weight, pr.reps);
+      if (!cur) {
+        state.prs[exKey] = { ...pr, e1rm: inc1rm };
+        stats.addedPrs++;
+      } else {
+        const cur1rm = Number(cur.e1rm) || estimate1RM(cur.weight, cur.reps);
+        if (inc1rm > cur1rm) {
+          state.prs[exKey] = { ...cur, ...pr, e1rm: inc1rm };
+          stats.updatedPrs++;
+        }
+      }
+    });
+  }
+
+  // Merge swaps (only fill missing keys)
+  if (incoming.swaps && typeof incoming.swaps === 'object') {
+    Object.entries(incoming.swaps).forEach(([k, v]) => {
+      if (v && !state.swaps[k]) state.swaps[k] = v;
+    });
+  }
+
+  // Merge notes (keep existing non-empty notes; add missing ones)
+  if (incoming.notes && typeof incoming.notes === 'object') {
+    Object.entries(incoming.notes).forEach(([k, v]) => {
+      if (typeof v === 'string' && v.trim() && !(state.notes[k] && String(state.notes[k]).trim())) {
+        state.notes[k] = v;
+        stats.addedNotes++;
+      }
+    });
+  }
+
+  // Merge todaySets (only fill missing exercise entries)
+  if (incoming.todaySets && typeof incoming.todaySets === 'object') {
+    Object.entries(incoming.todaySets).forEach(([k, v]) => {
+      if (v && !state.todaySets[k]) state.todaySets[k] = v;
+    });
+  }
+
+  // Merge warmup flags
+  if (incoming.warmupDone && typeof incoming.warmupDone === 'object') {
+    Object.entries(incoming.warmupDone).forEach(([k, v]) => {
+      if (v) state.warmupDone[k] = true;
+    });
+  }
+
+  if (!opts.silent) {
+    saveState();
+  }
+  return stats;
+}
+
+function extractPayloadFromText(text) {
+  const trimmed = String(text || '').trim();
+  const scriptMatch = trimmed.match(/<script[^>]*id=["']fitgit-embedded-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (scriptMatch && scriptMatch[1]) {
+    return JSON.parse(scriptMatch[1].trim());
+  }
+  return JSON.parse(trimmed);
+}
+
+function downloadJsonBackup() {
+  const blob = new Blob([JSON.stringify(buildBackupPayload(), null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fitgit-pro-adib-${getTodayISO()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('فایل بکاپ JSON دانلود شد 📥');
+}
+
+function handleSyncFileUpload(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = extractPayloadFromText(ev.target.result);
+      const s = smartMergeData(parsed);
+      renderWorkoutView();
+      renderHeatmapView();
+      if (state.activeTab === 'reports') renderReportsView();
+      updateSyncModalStats();
+      const totalChanges = s.addedLogs + s.updatedLogs + s.addedPrs + s.updatedPrs + s.addedNotes;
+      if (totalChanges === 0) {
+        showToast('فایل بررسی شد؛ همه اطلاعات قبلاً به‌روز بودند ✓');
+      } else {
+        const parts = [];
+        if (s.addedLogs) parts.push(`+${s.addedLogs} جلسه جدید`);
+        if (s.updatedLogs) parts.push(`${s.updatedLogs} جلسه ارتقایافته`);
+        if (s.addedPrs) parts.push(`+${s.addedPrs} رکورد جدید`);
+        if (s.updatedPrs) parts.push(`${s.updatedPrs} PR بهتر`);
+        showToast(`ادغام هوشمند انجام شد: ${parts.join('، ')} ✓`);
+      }
+    } catch (err) {
+      showToast('فایل معتبر نبود! لطفاً فایل JSON یا HTML آفلاین فیت‌گیت را انتخاب کنید.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+async function exportOfflineHtml() {
+  showToast('در حال ساخت فایل آفلاین HTML...');
+  try {
+    const safeJson = JSON.stringify(buildBackupPayload()).replace(/<\/script/gi, '<\\/script');
+    let htmlText = '';
+    let cssText = '';
+    let dataJs = '';
+    let appJs = '';
+
+    const canFetch = location.protocol === 'http:' || location.protocol === 'https:';
+    if (canFetch) {
+      const [hRes, cRes, dRes, aRes] = await Promise.all([
+        fetch('./index.html', { cache: 'no-store' }),
+        fetch('./css/styles.css', { cache: 'no-store' }),
+        fetch('./js/data.js', { cache: 'no-store' }),
+        fetch('./js/app.js', { cache: 'no-store' })
+      ]);
+      htmlText = await hRes.text();
+      cssText = await cRes.text();
+      dataJs = await dRes.text();
+      appJs = await aRes.text();
+    } else {
+      // Fallback when exporting again from inside an already-offline HTML file!
+      htmlText = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    }
+
+    // Remove any previously embedded data tag before adding the fresh one
+    htmlText = htmlText.replace(/<script[^>]*id=["']fitgit-embedded-data["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
+    htmlText = htmlText.replace(/<div[^>]*id=["']offline-portable-banner["'][^>]*>[\s\S]*?<\/div>\s*/gi, '');
+
+    if (canFetch) {
+      const originBase = location.href.replace(/\/[^/]*(\?.*)?(#.*)?$/, '/');
+      htmlText = htmlText.replace(/<link rel="stylesheet" href="css\/styles\.css"\s*\/?>/i, `<style>\n${cssText}\n</style>`);
+      htmlText = htmlText.replace(/<script src="js\/data\.js"><\/script>/i, `<script>\n${dataJs.replace(/<\/script/gi, '<\\/script')}\n</script>`);
+      htmlText = htmlText.replace(/<script src="js\/app\.js"><\/script>/i, `<script id="fitgit-embedded-data" type="application/json">${safeJson}</script>\n<script>\n${appJs.replace(/<\/script/gi, '<\\/script')}\n</script>`);
+      htmlText = htmlText.replace(/src="assets\//g, `src="${originBase}assets/`);
+      htmlText = htmlText.replace(/href="\/1rm\/"/g, `href="${originBase}1rm/"`);
+    } else {
+      htmlText = htmlText.replace(/<\/body>/i, `<script id="fitgit-embedded-data" type="application/json">${safeJson}</script>\n</body>`);
+    }
+
+    const bannerHtml = `<div id="offline-portable-banner" class="offline-portable-bar"><span>📦 نسخه آفلاین پرتابل • خروجی گرفته شده در ${formatPersianDate(getTodayISO())} — تغییرات در مرورگر ذخیره می‌شوند.</span><button type="button" onclick="if(typeof downloadJsonBackup==='function') downloadJsonBackup();">خروجی JSON برای آپلود</button></div>\n`;
+    htmlText = htmlText.replace(/<body([^>]*)>/i, `<body$1>\n${bannerHtml}`);
+
+    const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fitgit-pro-offline-${getTodayISO()}.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('فایل آفلاین HTML با تمام دیتای فعلی دانلود شد! 🚀');
+  } catch (err) {
+    showToast('ساخت فایل آفلاین انجام نشد؛ از خروجی JSON استفاده کنید.');
+  }
+}
+
+function updateSyncModalStats() {
+  const logsEl = document.getElementById('sync-stat-logs');
+  const prsEl = document.getElementById('sync-stat-prs');
+  const notesEl = document.getElementById('sync-stat-notes');
+  if (logsEl) logsEl.textContent = Object.keys(state.logs || {}).length;
+  if (prsEl) prsEl.textContent = Object.keys(state.prs || {}).length;
+  if (notesEl) notesEl.textContent = Object.values(state.notes || {}).filter(v => String(v || '').trim()).length;
+}
+
+function updateNetworkStatus() {
+  const online = navigator.onLine !== false;
+  const dot = document.getElementById('net-status-dot');
+  const badge = document.getElementById('sync-net-badge');
+  if (dot) {
+    dot.classList.toggle('online', online);
+    dot.classList.toggle('offline', !online);
+  }
+  if (badge) {
+    if (online) {
+      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1.5';
+      badge.innerHTML = '<span class="net-dot online"></span>آنلاین • آماده کش آفلاین';
+    } else {
+      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1.5';
+      badge.innerHTML = '<span class="net-dot offline"></span>حالت آفلاین • ذخیره محلی فعال';
+    }
+  }
 }
 
 function saveState() {
@@ -871,6 +1134,68 @@ window.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
   document.getElementById('btn-mini-gh-jump').addEventListener('click', () => switchTab('heatmap'));
 
+  // Network status & PWA install prompt
+  updateNetworkStatus();
+  window.addEventListener('online', () => { updateNetworkStatus(); showToast('اتصال اینترنت برقرار شد 🌐'); });
+  window.addEventListener('offline', () => { updateNetworkStatus(); showToast('حالت آفلاین فعال است — تغییرات محلی ذخیره می‌شوند 📴'); });
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const hint = document.getElementById('pwa-install-hint');
+    if (hint) hint.textContent = 'مرورگر آماده نصب است! دکمه زیر را بزن تا فیت‌گیت پرو روی صفحه اصلی نصب شود.';
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    const txt = document.getElementById('btn-install-pwa-text');
+    if (txt) txt.textContent = 'اپلیکیشن نصب شده است ✓';
+    showToast('فیت‌گیت پرو با موفقیت نصب شد! 🎉');
+  });
+
+  // Sync / Offline modal
+  const openSyncBtn = document.getElementById('btn-open-sync');
+  if (openSyncBtn) {
+    openSyncBtn.addEventListener('click', () => {
+      updateSyncModalStats();
+      updateNetworkStatus();
+      const m = document.getElementById('modal-sync');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      lucide.createIcons();
+    });
+  }
+  const closeSyncBtn = document.getElementById('btn-close-sync');
+  if (closeSyncBtn) closeSyncBtn.addEventListener('click', () => closeModal('modal-sync'));
+
+  ['btn-export-offline-html', 'btn-export-offline-html-rep'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', exportOfflineHtml);
+  });
+
+  const exportJsonModalBtn = document.getElementById('btn-export-json-modal');
+  if (exportJsonModalBtn) exportJsonModalBtn.addEventListener('click', downloadJsonBackup);
+
+  const syncUploadInput = document.getElementById('input-sync-upload');
+  if (syncUploadInput) {
+    syncUploadInput.addEventListener('change', e => {
+      handleSyncFileUpload(e.target.files[0]);
+      e.target.value = '';
+    });
+  }
+
+  const installBtn = document.getElementById('btn-install-pwa');
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') deferredInstallPrompt = null;
+      } else {
+        showToast('در Chrome گوشی: منو (⋮) ← Install app | در iPhone Safari: Share ← Add to Home Screen');
+      }
+    });
+  }
+
   // 1RM Calculator modal
   document.getElementById('btn-open-calc').addEventListener('click', () => {
     updateCalculator();
@@ -924,8 +1249,9 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-close-date-log').addEventListener('click', () => closeModal('modal-date-log'));
   document.getElementById('btn-close-summary').addEventListener('click', () => { closeModal('modal-summary'); switchTab('heatmap'); });
 
-  ['modal-guide', 'modal-swap', 'modal-date-log', 'modal-calc', 'modal-summary'].forEach(id => {
-    document.getElementById(id).addEventListener('click', e => { if (e.target.id === id) closeModal(id); });
+  ['modal-guide', 'modal-swap', 'modal-date-log', 'modal-calc', 'modal-summary', 'modal-sync'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', e => { if (e.target.id === id) closeModal(id); });
   });
 
   // GIF controls
@@ -972,32 +1298,11 @@ window.addEventListener('DOMContentLoaded', () => {
     showToast('رکورد این روز حذف شد.');
   });
 
-  document.getElementById('btn-export-json').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ logs: state.logs, prs: state.prs, swaps: state.swaps, notes: state.notes }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `fitgit-pro-adib-${getTodayISO()}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(url);
-    showToast('فایل بکاپ دانلود شد 📥');
-  });
+  document.getElementById('btn-export-json').addEventListener('click', downloadJsonBackup);
 
   document.getElementById('input-import-json').addEventListener('change', e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      try {
-        const parsed = JSON.parse(ev.target.result);
-        if (parsed.logs) state.logs = parsed.logs;
-        if (parsed.prs) state.prs = parsed.prs;
-        if (parsed.swaps) state.swaps = parsed.swaps;
-        if (parsed.notes) state.notes = parsed.notes;
-        saveState(); renderWorkoutView(); renderHeatmapView(); renderReportsView();
-        showToast('اطلاعات با موفقیت بازیابی شد ✓');
-      } catch (err) { showToast('فایل بکاپ معتبر نبود!'); }
-    };
-    reader.readAsText(file);
+    handleSyncFileUpload(e.target.files[0]);
+    e.target.value = '';
   });
 
   lucide.createIcons();

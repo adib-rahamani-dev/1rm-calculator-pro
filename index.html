@@ -40,9 +40,16 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Offline / Sync Modal Button -->
+        <button id="btn-open-sync" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer" title="نسخه آفلاین، نصب اپ و همگام‌سازی دیتا">
+          <span id="net-status-dot" class="net-dot online" aria-hidden="true"></span>
+          <i data-lucide="cloud-download" class="w-4 h-4 text-emerald-600"></i>
+          <span class="hidden sm:inline">آفلاین / سینک</span>
+        </button>
+
         <!-- 1RM & Plate Calculator Button -->
-        <button id="btn-open-calc" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer" title="ماشین‌حساب 1RM و صفحه‌های هالتر">
+        <button id="btn-open-calc" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer" title="ماشین‌حساب 1RM و صفحه‌های هالتر">
           <i data-lucide="calculator" class="w-4 h-4 text-amber-600"></i>
           <span class="hidden sm:inline">1RM و هالتر</span>
         </button>
@@ -308,15 +315,19 @@
             </h3>
             <p class="text-xs text-slate-500">بکاپ ۲۸ دسامبر شما از پیش بارگذاری شده؛ هر رکورد جدیدی بزنی خودکار آپدیت می‌شود.</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-export-offline-html-rep" class="emerald-grad text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+              <span>دانلود HTML آفلاین</span>
+            </button>
             <button id="btn-export-json" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 cursor-pointer">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
-              <span>خروجی بکاپ</span>
+              <span>خروجی JSON</span>
             </button>
-            <label class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+            <label class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 transition flex items-center gap-1.5 cursor-pointer">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-              <span>بازیابی بکاپ</span>
-              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+              <span>آپلود و ادغام (JSON / HTML)</span>
+              <input id="input-import-json" type="file" accept=".json,.html,.htm" class="hidden" />
             </label>
           </div>
         </div>
@@ -576,6 +587,100 @@
       <div class="flex items-center gap-2 pt-2">
         <button id="btn-save-date-log" class="flex-1 emerald-grad text-white font-extrabold text-xs py-3 rounded-xl transition cursor-pointer">ثبت در تقویم</button>
         <button id="btn-delete-date-log" class="px-4 py-3 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">حذف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: OFFLINE HTML, APP INSTALL & SAFE SYNC ================= -->
+  <div id="modal-sync" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden"></div>
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="sync-net-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1.5">
+            <span class="net-dot online"></span>
+            آنلاین • آماده کش آفلاین
+          </span>
+          <h3 class="text-lg font-black text-slate-900 mt-1.5">نسخه آفلاین، اپلیکیشن و همگام‌سازی</h3>
+          <p class="text-xs text-slate-500 mt-0.5">اطلاعات ذخیره‌شده فعلی بدون هیچ تغییری حفظ می‌شوند و هنگام آپلود به‌صورت هوشمند ادغام می‌گردند.</p>
+        </div>
+        <button id="btn-close-sync" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Saved data summary -->
+      <div class="grid grid-cols-3 gap-2.5 text-center">
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <div id="sync-stat-logs" class="text-lg font-black font-mono text-slate-900">0</div>
+          <div class="text-[10px] font-bold text-slate-500 mt-0.5">جلسه ذخیره‌شده</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <div id="sync-stat-prs" class="text-lg font-black font-mono text-emerald-700">0</div>
+          <div class="text-[10px] font-bold text-slate-500 mt-0.5">رکورد شخصی (PR)</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200">
+          <div id="sync-stat-notes" class="text-lg font-black font-mono text-sky-700">0</div>
+          <div class="text-[10px] font-bold text-slate-500 mt-0.5">یادداشت حرکت</div>
+        </div>
+      </div>
+
+      <!-- Action 1: Export Portable Offline HTML -->
+      <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
+        <div class="flex items-start gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="file-code-2" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">۱. دانلود فایل آفلاین کامل (تک‌فایل HTML)</h4>
+            <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">تمام اطلاعات فعلی شما داخل یک فایل <strong>HTML</strong> ذخیره می‌شود. روی گوشی یا لپ‌تاپ بدون اینترنت بازش کنید، تمرینتان را ثبت کنید و بعداً همان فایل یا خروجی <strong>JSON</strong> آن را این‌جا آپلود کنید.</p>
+          </div>
+        </div>
+        <button id="btn-export-offline-html" class="w-full emerald-grad text-white font-extrabold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          <span>ساخت و دانلود نسخه آفلاین HTML با دیتای الان</span>
+        </button>
+      </div>
+
+      <!-- Action 2: Safe Upload & Merge -->
+      <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/80 space-y-2.5">
+        <div class="flex items-start gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="git-merge" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">۲. آپلود و ادغام هوشمند (بدون پاک شدن دیتا)</h4>
+            <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">فایل <strong>JSON</strong> یا حتی خود فایل آفلاین <strong>HTML</strong> را آپلود کنید. جلسات جدید اضافه می‌شوند و برای هر حرکت بالاترین رکورد (<strong>PR</strong>) نگه داشته می‌شود.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-sky-600 hover:bg-sky-700 text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>آپلود JSON یا HTML</span>
+            <input id="input-sync-upload" type="file" accept=".json,.html,.htm" class="hidden" />
+          </label>
+          <button id="btn-export-json-modal" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4 text-slate-600"></i>
+            <span>دانلود بکاپ JSON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Action 3: Install as App (PWA) -->
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+        <div class="flex items-start gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">۳. نصب به‌عنوان اپلیکیشن روی گوشی / کامپیوتر</h4>
+            <p id="pwa-install-hint" class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">سایت به <strong>Service Worker</strong> آفلاین مجهز است. پس از نصب، حتی بدون اینترنت مثل یک اپلیکیشن واقعی باز می‌شود.</p>
+          </div>
+        </div>
+        <button id="btn-install-pwa" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center gap-2 transition cursor-pointer">
+          <i data-lucide="download-cloud" class="w-4 h-4"></i>
+          <span id="btn-install-pwa-text">نصب اپلیکیشن فیت‌گیت پرو</span>
+        </button>
       </div>
     </div>
   </div>
